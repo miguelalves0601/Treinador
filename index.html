@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Treinador Sub-2h</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --border: #2a2f3a;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #22c55e;
+      --accent-2: #3b82f6;
+      --user-msg: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+    header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+    }
+    header h1 { font-size: 16px; margin: 0; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent-2);
+    }
+    button.secondary { background: #272c37; }
+    button.confirm { background: var(--accent); color: #06210f; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    main {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+    .treino-titulo { font-size: 16px; font-weight: 700; margin: 6px 0 4px; color: var(--text); }
+    .treino-meta { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .chat {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 220px;
+      padding-bottom: 8px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 12px;
+      max-width: 88%;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    .msg.user { align-self: flex-end; background: var(--user-msg); }
+    .msg.model { align-self: flex-start; background: #222630; border: 1px solid var(--border); }
+    .acao-box {
+      border: 1px solid var(--accent);
+      background: rgba(34, 197, 94, 0.08);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+    }
+    .composer {
+      position: sticky;
+      bottom: 0;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    input, textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px;
+      font-family: inherit;
+      font-size: 14px;
+    }
+    textarea { resize: none; height: 44px; max-height: 120px; }
+    .config-grid { display: grid; gap: 8px; margin-top: 8px; }
+    .status { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏃 Treinador Sub-2h</h1>
+    <button class="secondary" type="button" onclick="toggleConfig()">Config</button>
+  </header>
+
+  <main>
+    <section id="configCard" class="card" style="display:none;">
+      <div class="label">Conexão Apps Script</div>
+      <div class="config-grid">
+        <input id="apiUrl" type="url" placeholder="URL do Web App (.../exec)" />
+        <input id="appToken" type="password" placeholder="Seu APP_TOKEN" />
+        <button type="button" onclick="salvarConfig()">Salvar e Carregar</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label">Próximo Treino</div>
+      <div id="proximoTreino" class="treino-meta">Configure a URL e o token para carregar.</div>
+      <div class="row">
+        <button class="secondary" type="button" onclick="sincronizar()">Sincronizar Intervals</button>
+        <button class="secondary" type="button" onclick="carregarEstado()">Atualizar</button>
+      </div>
+      <div id="statusBar" class="status"></div>
+    </section>
+
+    <section id="acaoPendente" class="acao-box" style="display:none;"></section>
+
+    <section id="chatBox" class="chat"></section>
+  </main>
+
+  <form class="composer" onsubmit="enviarMensagem(event)">
+    <textarea id="msgInput" placeholder="Ex: dormi mal, ajustar treino de quarta..."></textarea>
+    <button id="btnEnviar" type="submit">Enviar</button>
+  </form>
+
+  <script>
+    let acaoAtual = null;
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getConfig() {
+      return {
+        url: localStorage.getItem('treinador_url') || '',
+        token: localStorage.getItem('treinador_token') || ''
+      };
+    }
+
+    function toggleConfig() {
+      const el = document.getElementById('configCard');
+      const cfg = getConfig();
+      document.getElementById('apiUrl').value = cfg.url;
+      document.getElementById('appToken').value = cfg.token;
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function salvarConfig() {
+      const url = document.getElementById('apiUrl').value.trim();
+      const token = document.getElementById('appToken').value.trim();
+      localStorage.setItem('treinador_url', url);
+      localStorage.setItem('treinador_token', token);
+      document.getElementById('configCard').style.display = 'none';
+      carregarEstado();
+    }
+
+    function setStatus(txt) {
+      document.getElementById('statusBar').textContent = txt || '';
+    }
+
+    function addMsg(role, text) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = `msg ${role === 'user' ? 'user' : 'model'}`;
+      div.textContent = text;
+      box.appendChild(div);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function renderProximoTreino(treinos) {
+      const el = document.getElementById('proximoTreino');
+      if (!treinos || !treinos.length) {
+        el.textContent = 'Nenhum treino encontrado na Plano_Semanal.';
+        return;
+      }
+      const hoje = new Date().toISOString().slice(0, 10);
+      const prox = treinos.find(t => t.data >= hoje && t.status !== 'Excluído') || treinos[treinos.length - 1];
+      el.innerHTML = `
+        <div class="treino-titulo">${esc(prox.data)} — ${esc(prox.nome)}</div>
+        <div>${esc(prox.distancia_km)} km | Pace: ${esc(prox.pace_alvo)} | Status: ${esc(prox.status)}</div>
+        <div>${esc(prox.estrutura)}</div>
+      `;
+    }
+
+    function renderAcao(acao) {
+      acaoAtual = acao;
+      const box = document.getElementById('acaoPendente');
+      if (!acao || !acao.tipo) {
+        box.style.display = 'none';
+        return;
+      }
+      const t = acao.treino || {};
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div class="label">Sugestão para a Planilha (${esc(acao.tipo)})</div>
+        <div style="margin:6px 0;"><strong>${esc(t.data)} — ${esc(t.nome)}</strong> (${esc(t.distancia_km)} km)</div>
+        <div style="color:var(--muted);">${esc(t.estrutura)}</div>
+        <div style="color:var(--muted);margin-top:4px;">Pace: ${esc(t.pace_alvo)}</div>
+        <div class="row">
+          <button class="confirm" type="button" onclick="aplicarAcao()">Aplicar na Planilha</button>
+          <button class="secondary" type="button" onclick="renderAcao(null)">Descartar</button>
+        </div>
+      `;
+    }
+
+    async function carregarEstado() {
+      const { url, token } = getConfig();
+      if (!url || !token) {
+        document.getElementById('configCard').style.display = 'block';
+        return;
+      }
+      setStatus('Carregando...');
+      try {
+        const res = await fetch(`${url}?acao=estado&token=${encodeURIComponent(token)}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.erro || 'Falha ao carregar');
+        renderProximoTreino(data.treinos);
+        const chatBox = document.getElementById('chatBox');
+        chatBox.innerHTML = '';
+        (data.historico || []).forEach(h => addMsg(h.role, h.mensagem));
+        setStatus('Sincronizado com Log_corrida.');
+      } catch (e) {
+        setStatus('Erro: ' + e.message);
+      }
+    }
+
+    async function enviarMensagem(ev) {
+      ev.preventDefault();
+      const input = document.getElementById('msgInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      const { url, token } = getConfig();
+      if (!url || !token) return toggleConfig();
+
+      addMsg('user', msg);
+      input.value = '';
+      const btn = document.getElementById('btnEnviar');
+      btn.disabled = true;
+      setStatus('Gemini pensando...');
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ acao: 'chat', token, mensagem: msg })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.erro || 'Erro no chat');
+        addMsg('model', data.resposta);
+        renderAcao(data.acao_sugerida);
+        setStatus('Pronto.');
+      } catch (e) {
+        addMsg('model', 'Erro: ' + e.message);
+        setStatus('Falha no envio.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function aplicarAcao() {
+      if (!acaoAtual) return;
+      const { url, token } = getConfig();
+      setStatus('Aplicando na planilha...');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ acao: 'aplicar_treino', token, acao_sugerida: acaoAtual })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.erro || 'Falha ao aplicar');
+        renderAcao(null);
+        renderProximoTreino(data.treinos);
+        setStatus(data.resultado || 'Atualizado.');
+      } catch (e) {
+        setStatus('Erro: ' + e.message);
+      }
+    }
+
+    async function sincronizar() {
+      const { url, token } = getConfig();
+      if (!url || !token) return toggleConfig();
+      setStatus('Sincronizando com Intervals.icu...');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ acao: 'sincronizar', token })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.erro || 'Falha no sync');
+        renderProximoTreino(data.treinos);
+        setStatus(data.mensagem || 'Sincronizado.');
+      } catch (e) {
+        setStatus('Erro: ' + e.message);
+      }
+    }
+
+    carregarEstado();
+  </script>
+</body>
+</html>
