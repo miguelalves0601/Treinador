@@ -3,322 +3,1031 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f1115" />
+  <meta name="theme-color" content="#090c12" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Treinador Sub-2h</title>
+  <title>Treinador de Corrida</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0f1115;
-      --card: #181b22;
-      --border: #2a2f3a;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #22c55e;
-      --accent-2: #3b82f6;
-      --user-msg: #1d4ed8;
+      --bg: #090c12;
+      --surface: #121722;
+      --surface-2: #192030;
+      --border: #232d40;
+      --text: #f3f6fc;
+      --muted: #8b98b0;
+      --green: #10b981;
+      --cyan: #06b6d4;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --rose: #f43f5e;
+      --radius: 16px;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
-      display: flex;
-      flex-direction: column;
-      min-height: 100dvh;
+      padding-bottom: 86px;
     }
     header {
-      padding: 14px 16px;
+      position: sticky; top: 0; z-index: 25;
+      background: rgba(9, 12, 18, 0.92);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: sticky;
-      top: 0;
-      background: var(--bg);
-      z-index: 10;
+      padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center;
     }
-    header h1 { font-size: 16px; margin: 0; }
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      color: #fff;
-      background: var(--accent-2);
+    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .brand-ico {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(6,182,212,0.18));
+      border: 1px solid rgba(16,185,129,0.35);
+      display: grid; place-items: center; font-size: 18px;
     }
-    button.secondary { background: #272c37; }
-    button.confirm { background: var(--accent); color: #06210f; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    main {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-      max-width: 720px;
-      width: 100%;
-      margin: 0 auto;
+    .brand h1 { font-size: 15.5px; margin: 0; font-weight: 700; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+    .icon-btn {
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 8px 10px; font-size: 13px; cursor: pointer;
     }
+
+    /* Barra horizontal rápida dos 6 módulos */
+    .module-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px 4px;
+      scrollbar-width: none; max-width: 820px; margin: 0 auto;
+    }
+    .module-strip::-webkit-scrollbar { display: none; }
+    .m-chip {
+      white-space: nowrap; padding: 7px 12px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .m-chip.active {
+      background: rgba(16, 185, 129, 0.16); border-color: var(--green); color: var(--text);
+    }
+
+    main { max-width: 820px; margin: 0 auto; padding: 12px 14px; }
+    .view { display: none; flex-direction: column; gap: 12px; }
+    .view.active { display: flex; }
+
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 15px;
     }
-    .label {
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      font-weight: 600;
+    .card-hero {
+      background: linear-gradient(135deg, #10242c 0%, #121722 68%);
+      border-color: #1c3d4a;
     }
-    .treino-titulo { font-size: 16px; font-weight: 700; margin: 6px 0 4px; color: var(--text); }
-    .treino-meta { font-size: 13px; color: var(--muted); line-height: 1.5; }
-    .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .chat {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex: 1;
-      min-height: 220px;
-      padding-bottom: 8px;
+    .eyebrow {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      background: rgba(16,185,129,0.14); color: var(--green); font-weight: 600;
+    }
+    .badge.cyan { background: rgba(6,182,212,0.15); color: var(--cyan); }
+    .badge.amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .badge.purple { background: rgba(168,85,247,0.15); color: var(--purple); }
+    .badge.rose { background: rgba(244,63,94,0.15); color: var(--rose); }
+
+    .title-lg { font-size: 18px; font-weight: 700; margin: 6px 0 4px; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+    /* Grid dos 6 Módulos na Home */
+    .mod-grid {
+      display: grid; grid-template-columns: 1fr; gap: 9px;
+    }
+    @media (min-width: 560px) { .mod-grid { grid-template-columns: repeat(2, 1fr); } }
+    .mod-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      cursor: pointer; text-align: left; color: var(--text); width: 100%;
+    }
+    .mod-card:active { transform: scale(0.99); border-color: var(--cyan); }
+    .mod-left { display: flex; align-items: center; gap: 12px; }
+    .mod-ico {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+    }
+    .mod-name { font-size: 14px; font-weight: 700; }
+    .mod-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    @media (min-width: 600px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px;
+    }
+    .kpi-val { font-size: 21px; font-weight: 800; margin: 4px 0 2px; }
+    .kpi-sub { font-size: 11px; color: var(--muted); }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+    .btn {
+      border: 0; border-radius: 10px; padding: 9px 13px;
+      font-size: 13px; font-weight: 600; cursor: pointer; color: #fff; background: var(--blue);
+    }
+    .btn.green { background: var(--green); color: #041d12; }
+    .btn.ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn.sm { padding: 7px 10px; font-size: 12px; }
+    .btn:disabled { opacity: 0.5; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .item {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 12px;
+    }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .item-title { font-size: 14px; font-weight: 700; }
+    .item-sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+
+    .table-zones { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+    .table-zones th, .table-zones td {
+      padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left;
+    }
+    .table-zones th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+    .chart-wrap { position: relative; height: 195px; margin-top: 10px; }
+
+    .check-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; cursor: pointer; font-size: 13.5px;
+    }
+    .check-item input { width: 18px; height: 18px; accent-color: var(--green); }
+    .check-item.done { opacity: 0.5; text-decoration: line-through; }
+
+    .progress-bar {
+      width: 100%; height: 8px; border-radius: 999px;
+      background: var(--surface-2); overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green));
+      border-radius: 999px; transition: width 0.4s ease;
+    }
+
+    /* Bloco de Chat Contextual dentro de cada módulo */
+    .ai-drawer {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+    }
+    .chat-box {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 320px; overflow-y: auto; margin-top: 10px; padding-right: 2px;
     }
     .msg {
-      padding: 10px 12px;
-      border-radius: 12px;
-      max-width: 88%;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      line-height: 1.45;
-      font-size: 14px;
+      padding: 9px 12px; border-radius: 12px; max-width: 90%;
+      font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word;
     }
-    .msg.user { align-self: flex-end; background: var(--user-msg); }
-    .msg.model { align-self: flex-start; background: #222630; border: 1px solid var(--border); }
-    .acao-box {
-      border: 1px solid var(--accent);
-      background: rgba(34, 197, 94, 0.08);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 13px;
-    }
-    .composer {
-      position: sticky;
-      bottom: 0;
-      background: var(--bg);
-      border-top: 1px solid var(--border);
-      padding: 10px 14px;
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-    }
+    .msg.user { align-self: flex-end; background: #1d4ed8; }
+    .msg.model { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); }
+    .composer { display: flex; gap: 8px; margin-top: 10px; align-items: flex-end; }
     input, textarea {
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      padding: 10px;
-      font-family: inherit;
-      font-size: 14px;
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      font-family: inherit; font-size: 14px;
     }
-    textarea { resize: none; height: 44px; max-height: 120px; }
-    .config-grid { display: grid; gap: 8px; margin-top: 8px; }
-    .status { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
+    textarea { resize: none; height: 44px; }
+    pre.code-box {
+      background: #07090e; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-size: 12px; color: #7dd3fc; overflow-x: auto; margin: 8px 0 0;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(18, 23, 34, 0.96); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px 10px;
+    }
+    .nav-btn {
+      background: none; border: 0; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 4px;
+    }
+    .nav-btn span.ico { font-size: 18px; }
+    .nav-btn.active { color: var(--green); }
+
+    .fab {
+      position: fixed; right: 16px; bottom: 78px; z-index: 25;
+      width: 50px; height: 50px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--green), var(--cyan));
+      color: #041b12; border: 0; font-size: 25px; font-weight: 700;
+      box-shadow: 0 8px 24px rgba(16,185,129,0.35); cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      z-index: 40; display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .sheet {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px 20px 0 0; width: 100%; max-width: 560px;
+      padding: 18px 16px 24px; max-height: 88vh; overflow-y: auto;
+    }
+    .form-grid { display: grid; gap: 10px; margin-top: 12px; }
+    .status-toast { font-size: 12px; color: var(--cyan); margin-top: 6px; min-height: 16px; }
   </style>
 </head>
 <body>
   <header>
-    <h1>🏃 Treinador Sub-2h</h1>
-    <button class="secondary" type="button" onclick="toggleConfig()">Config</button>
+    <div class="brand" onclick="abrirView('home')">
+      <div class="brand-ico">🏃</div>
+      <div>
+        <h1>Treinador de Corrida</h1>
+        <span id="headerSub">6 Módulos · Meia Sub-2h (11/04/2027)</span>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="icon-btn" onclick="carregarEstado()" title="Atualizar">↻</button>
+      <button class="icon-btn" onclick="abrirModal('configModal')" title="Configurações">⚙️</button>
+    </div>
   </header>
 
+  <!-- Faixa rápida dos 6 módulos do Notebook -->
+  <div class="module-strip" id="moduleStrip">
+    <button class="m-chip active" data-view="home" onclick="abrirView('home')">🏠 Início</button>
+    <button class="m-chip" data-view="ciclo" onclick="abrirView('ciclo')">🎯 Ciclo & Metas</button>
+    <button class="m-chip" data-view="rotina" onclick="abrirView('rotina')">📅 Rotina & Treinos</button>
+    <button class="m-chip" data-view="pos_corrida" onclick="abrirView('pos_corrida')">📈 Pós-Corrida</button>
+    <button class="m-chip" data-view="musculacao" onclick="abrirView('musculacao')">🏋️ Musculação</button>
+    <button class="m-chip" data-view="nutricao" onclick="abrirView('nutricao')">🥗 Nutrição</button>
+    <button class="m-chip" data-view="tecnica" onclick="abrirView('tecnica')">🛠️ Scripts & Tech</button>
+  </div>
+
   <main>
-    <section id="configCard" class="card" style="display:none;">
-      <div class="label">Conexão Apps Script</div>
-      <div class="config-grid">
-        <input id="apiUrl" type="url" placeholder="URL do Web App (.../exec)" />
-        <input id="appToken" type="password" placeholder="Seu APP_TOKEN" />
-        <button type="button" onclick="salvarConfig()">Salvar e Carregar</button>
+    <!-- ==================== HOME (HUB DOS 6 MÓDULOS) ==================== -->
+    <section id="view-home" class="view active">
+      <div class="card card-hero">
+        <div class="eyebrow">
+          <span>Próximo Treino · Ciclo 14 Semanas</span>
+          <span id="countdownBadge" class="badge">-- dias</span>
+        </div>
+        <div id="proximoTreinoBox" style="margin-top:6px;">
+          <div class="title-lg">Conecte sua planilha</div>
+          <div class="muted">Toque na engrenagem ⚙️ acima para salvar sua URL /exec e APP_TOKEN.</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn green sm" onclick="sincronizar()">Sincronizar Intervals</button>
+          <button class="btn ghost sm" onclick="abrirView('rotina')">Abrir Rotina Semanal</button>
+        </div>
+        <div id="statusBar" class="status-toast"></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="eyebrow">Volume 7d</div>
+          <div id="kpiVol7" class="kpi-val">-- km</div>
+          <div id="kpiVol30" class="kpi-sub">30d: -- km</div>
+        </div>
+        <div class="kpi">
+          <div class="eyebrow">Forma (TSB)</div>
+          <div id="kpiTsb" class="kpi-val">--</div>
+          <div id="kpiCtl" class="kpi-sub">CTL -- · ATL --</div>
+        </div>
+        <div class="kpi">
+          <div class="eyebrow">Peso Atual</div>
+          <div id="kpiPeso" class="kpi-val">75 kg</div>
+          <div class="kpi-sub">Meta: 70 kg</div>
+        </div>
+        <div class="kpi">
+          <div class="eyebrow">Sono / HRV</div>
+          <div id="kpiSono" class="kpi-val">--</div>
+          <div id="kpiHrv" class="kpi-sub">HRV: --</div>
+        </div>
+      </div>
+
+      <div class="eyebrow" style="margin-top:4px; padding:0 2px;">
+        <span>Módulos do Treinador de Corrida</span>
+        <span class="badge cyan">6 módulos</span>
+      </div>
+
+      <div class="mod-grid">
+        <button class="mod-card" onclick="abrirView('ciclo')">
+          <div class="mod-left">
+            <div class="mod-ico">🎯</div>
+            <div>
+              <div class="mod-name">Planejamento de Ciclo & Metas</div>
+              <div class="mod-desc">14 semanas, VDOT 37, zonas e checkpoints</div>
+            </div>
+          </div>
+          <span class="muted">›</span>
+        </button>
+
+        <button class="mod-card" onclick="abrirView('musculacao')">
+          <div class="mod-left">
+            <div class="mod-ico">🏋️</div>
+            <div>
+              <div class="mod-name">Musculação e Meia-Maratona</div>
+              <div class="mod-desc">Split A/B Terça e Quinta + checklist</div>
+            </div>
+          </div>
+          <span class="muted">›</span>
+        </button>
+
+        <button class="mod-card" onclick="abrirView('nutricao')">
+          <div class="mod-left">
+            <div class="mod-ico">🥗</div>
+            <div>
+              <div class="mod-name">Nutrição Meia Maratona</div>
+              <div class="mod-desc">75 → 70 kg, 4 refeições e protocolo de gel</div>
+            </div>
+          </div>
+          <span class="muted">›</span>
+        </button>
+
+        <button class="mod-card" onclick="abrirView('tecnica')">
+          <div class="mod-left">
+            <div class="mod-ico">🛠️</div>
+            <div>
+              <div class="mod-name">Manutenção Técnica & Scripts</div>
+              <div class="mod-desc">Intervals.icu, Zepp, sintaxe km e status API</div>
+            </div>
+          </div>
+          <span class="muted">›</span>
+        </button>
+
+        <button class="mod-card" onclick="abrirView('pos_corrida')">
+          <div class="mod-left">
+            <div class="mod-ico">📈</div>
+            <div>
+              <div class="mod-name">Análise Pós-Corrida</div>
+              <div class="mod-desc">Gráficos, CTL/ATL/TSB e histórico de corridas</div>
+            </div>
+          </div>
+          <span class="muted">›</span>
+        </button>
+
+        <button class="mod-card" onclick="abrirView('rotina')">
+          <div class="mod-left">
+            <div class="mod-ico">📅</div>
+            <div>
+              <div class="mod-name">Rotina Semanal & Treinos</div>
+              <div class="mod-desc">Plano_Semanal, prescrição e ajustes rápidos</div>
+            </div>
+          </div>
+          <span class="muted">›</span>
+        </button>
       </div>
     </section>
 
-    <section class="card">
-      <div class="label">Próximo Treino</div>
-      <div id="proximoTreino" class="treino-meta">Configure a URL e o token para carregar.</div>
-      <div class="row">
-        <button class="secondary" type="button" onclick="sincronizar()">Sincronizar Intervals</button>
-        <button class="secondary" type="button" onclick="carregarEstado()">Atualizar</button>
+    <!-- ==================== MÓDULO 1: PLANEJAMENTO DE CICLO & METAS ==================== -->
+    <section id="view-ciclo" class="view">
+      <div class="card card-hero">
+        <div class="eyebrow"><span>Planejamento de Ciclo & Metas</span><span class="badge">Sub-2h</span></div>
+        <div class="title-lg">Meia Maratona · 21,1 km</div>
+        <div class="muted">Início: <strong>04/01/2027</strong> · Prova Intermediária: <strong>11/01/2027</strong> · Prova Alvo: <strong>11/04/2027</strong></div>
+        <div class="muted" style="margin-top:4px;">Pace corte: 5:41/km · Alvo segurança: <strong>5:37–5:40/km</strong> · Volume: 22 km → pico 42 km (3:1 com deload)</div>
+        <div class="btn-row">
+          <span class="badge cyan">Checkpoint Sem 4</span>
+          <span class="badge cyan">Checkpoint Sem 8</span>
+          <span class="badge cyan">Checkpoint Sem 11</span>
+        </div>
       </div>
-      <div id="statusBar" class="status"></div>
+
+      <div class="card">
+        <div class="eyebrow"><span>Zonas de Pace — VDOT 37 (Sem FC)</span><span class="badge amber">80/20</span></div>
+        <table class="table-zones">
+          <thead><tr><th>Zona</th><th>Pace Alvo</th><th>RPE</th></tr></thead>
+          <tbody>
+            <tr><td>Rodagem Leve (E)</td><td>6:25 – 6:55/km</td><td>3–4</td></tr>
+            <tr><td>Ritmo Maratona (M)</td><td>5:50 – 5:55/km</td><td>5–6</td></tr>
+            <tr><td>Ritmo Meia (HM)</td><td>5:37 – 5:40/km</td><td>6–7</td></tr>
+            <tr><td>Limiar de Lactato (T)</td><td>5:22 – 5:27/km</td><td>7–8</td></tr>
+            <tr><td>Intervalado / VO2máx (I)</td><td>4:57 – 5:02/km</td><td>9</td></tr>
+            <tr><td>Repetição (R)</td><td>4:42 – 4:47/km</td><td>9–10</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ai-drawer" data-chat-modulo="ciclo"></div>
     </section>
 
-    <section id="acaoPendente" class="acao-box" style="display:none;"></section>
+    <!-- ==================== MÓDULO 2: MUSCULAÇÃO E MEIA-MARATONA ==================== -->
+    <section id="view-musculacao" class="view">
+      <div class="card">
+        <div class="eyebrow"><span>Musculação e Meia-Maratona</span><span class="badge amber">Split A/B</span></div>
+        <div class="muted" style="margin-top:6px;">Terça e Quinta em academia completa. Prioridade em hipertrofia de superiores + carga moderada de inferiores para proteger o longão de sábado.</div>
+        <div class="btn-row">
+          <button id="btnTreinoA" class="btn sm" onclick="selecionarSplit('A')">Treino A (Terça)</button>
+          <button id="btnTreinoB" class="btn ghost sm" onclick="selecionarSplit('B')">Treino B (Quinta)</button>
+          <button class="btn ghost sm" onclick="resetarChecklist()">Limpar checks</button>
+        </div>
+      </div>
 
-    <section id="chatBox" class="chat"></section>
+      <div class="card">
+        <div class="eyebrow"><span id="splitTitulo">Treino A — Terça</span></div>
+        <div id="listaExercicios" class="list"></div>
+      </div>
+
+      <div class="ai-drawer" data-chat-modulo="musculacao"></div>
+    </section>
+
+    <!-- ==================== MÓDULO 3: NUTRIÇÃO MEIA MARATONA ==================== -->
+    <section id="view-nutricao" class="view">
+      <div class="card">
+        <div class="eyebrow"><span>Nutrição Meia Maratona</span><span class="badge">75 → 70 kg</span></div>
+        <div class="title-lg" id="nutriPesoTitulo">Peso atual: 75,0 kg</div>
+        <div class="muted">Recomposição corporal (perder gordura + ganhar massa em superiores) com comida brasileira do dia a dia.</div>
+        <div class="progress-bar"><div id="pesoBar" class="progress-fill" style="width:10%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow"><span>Protocolo de Refeições & Suplementação</span></div>
+        <div class="list">
+          <div class="item">
+            <div class="item-top"><span class="item-title">☀️ Café da Manhã</span><span class="badge cyan">5h–9h / Jejum OK</span></div>
+            <div class="item-sub">Ovos, cuscuz/pão/tapioca, fruta e café. Corridas matinais podem ser feitas em jejum.</div>
+          </div>
+          <div class="item">
+            <div class="item-top"><span class="item-title">🍽️ Almoço</span></div>
+            <div class="item-sub">Arroz, feijão, proteína magra (frango/carne/peixe) e salada/legumes.</div>
+          </div>
+          <div class="item">
+            <div class="item-top"><span class="item-title">🍌 Lanche da Tarde (~80% dos dias)</span></div>
+            <div class="item-sub">Pré-treino prático para corridas no fim da tarde (fruta + aveia/iogurte ou pão com proteína).</div>
+          </div>
+          <div class="item">
+            <div class="item-top"><span class="item-title">🌙 Jantar</span></div>
+            <div class="item-sub">Proteína + carboidrato ajustado (reforçar carbo na sexta à noite antes do longão de sábado).</div>
+          </div>
+          <div class="item">
+            <div class="item-top"><span class="item-title">⚡ Gel de Carboidrato</span><span class="badge amber">Sem cafeína</span></div>
+            <div class="item-sub">Apenas em longões e intervalados longos/fortes. Evitar géis com cafeína.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ai-drawer" data-chat-modulo="nutricao"></div>
+    </section>
+
+    <!-- ==================== MÓDULO 4: MANUTENÇÃO TÉCNICA & SCRIPTS ==================== -->
+    <section id="view-tecnica" class="view">
+      <div class="card">
+        <div class="eyebrow"><span>Manutenção Técnica & Scripts</span><span class="badge purple">Log_corrida + Intervals</span></div>
+        <div id="diagBox" class="list" style="margin-top:10px;">
+          <div class="muted">Carregando diagnóstico do Apps Script...</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn green sm" onclick="sincronizar()">Disparar Sync Intervals</button>
+          <button class="btn ghost sm" onclick="carregarEstado()">Recarregar Diagnóstico</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow"><span>Validador Rápido de Sintaxe Intervals.icu</span><span class="badge cyan">km decimais</span></div>
+        <div class="muted" style="margin-top:4px;">Regra: usar sempre km decimais (ex.: <code>0.75km</code>, <code>0.4km</code>) — nunca <code>m</code> ou <code>mm</code>, e sem FC.</div>
+        <pre class="code-box">Aquecimento
+- 1.5km 6:25-6:55/km Pace
+
+Bloco Principal
+4x
+- 0.75km 5:22-5:27/km Pace
+- 0.5km 6:25-6:55/km Pace
+
+Desaquecimento
+- 0.5km 6:25-6:55/km Pace</pre>
+      </div>
+
+      <div class="ai-drawer" data-chat-modulo="tecnica"></div>
+    </section>
+
+    <!-- ==================== MÓDULO 5: ANÁLISE PÓS-CORRIDA ==================== -->
+    <section id="view-pos_corrida" class="view">
+      <div class="card">
+        <div class="eyebrow"><span>Volume Semanal (km)</span><span class="badge cyan">Realizado</span></div>
+        <div class="chart-wrap"><canvas id="chartVolume"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow"><span>Prontidão & Carga (CTL / ATL / TSB)</span><span class="badge">14 dias</span></div>
+        <div class="chart-wrap"><canvas id="chartProntidao"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow"><span>Últimas Corridas (Toque para analisar com IA)</span></div>
+        <div id="listaCorridas" class="list"></div>
+      </div>
+
+      <div class="ai-drawer" data-chat-modulo="pos_corrida"></div>
+    </section>
+
+    <!-- ==================== MÓDULO 6: ROTINA SEMANAL & TREINOS ==================== -->
+    <section id="view-rotina" class="view">
+      <div class="card">
+        <div class="eyebrow"><span>Estrutura Semanal Fixa</span><span class="badge">Sem 1–4: 3x · Sem 5–14: 4x</span></div>
+        <div class="list">
+          <div class="item"><div class="item-top"><span class="item-title">Segunda</span><span class="badge">Rodagem Leve (E)</span></div></div>
+          <div class="item"><div class="item-top"><span class="item-title">Terça</span><span class="badge amber">Musculação A (Superiores)</span></div></div>
+          <div class="item"><div class="item-top"><span class="item-title">Quarta</span><span class="badge rose">Treino de Qualidade</span></div></div>
+          <div class="item"><div class="item-top"><span class="item-title">Quinta</span><span class="badge amber">Musculação B (Sup + Inf Mod)</span></div></div>
+          <div class="item"><div class="item-top"><span class="item-title">Sexta</span><span class="badge cyan">Descanso (S1–4) / Leve (S5–14)</span></div></div>
+          <div class="item"><div class="item-top"><span class="item-title">Sábado</span><span class="badge green">Longão (Manhã)</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow"><span>Plano Semanal (Log_corrida)</span><span id="planoCount" class="badge cyan">0 treinos</span></div>
+        <div id="listaPlano" class="list"></div>
+      </div>
+
+      <div class="ai-drawer" data-chat-modulo="rotina"></div>
+    </section>
   </main>
 
-  <form class="composer" onsubmit="enviarMensagem(event)">
-    <textarea id="msgInput" placeholder="Ex: dormi mal, ajustar treino de quarta..."></textarea>
-    <button id="btnEnviar" type="submit">Enviar</button>
-  </form>
+  <button class="fab" onclick="abrirModal('addModal')" title="Adicionar">+</button>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-nav="home" onclick="abrirView('home')"><span class="ico">🏠</span>Início</button>
+    <button class="nav-btn" data-nav="rotina" onclick="abrirView('rotina')"><span class="ico">📅</span>Rotina</button>
+    <button class="nav-btn" data-nav="pos_corrida" onclick="abrirView('pos_corrida')"><span class="ico">📈</span>Análise</button>
+    <button class="nav-btn" data-nav="musculacao" onclick="abrirView('musculacao')"><span class="ico">🏋️</span>Força</button>
+    <button class="nav-btn" data-nav="nutricao" onclick="abrirView('nutricao')"><span class="ico">🥗</span>Nutri</button>
+  </nav>
+
+  <!-- Modal Config -->
+  <div id="configModal" class="modal-backdrop" onclick="fecharModalSeFundo(event, 'configModal')">
+    <div class="sheet">
+      <div class="eyebrow"><span>Conexão Apps Script</span><button class="icon-btn" onclick="fecharModal('configModal')">✕</button></div>
+      <div class="form-grid">
+        <input id="apiUrl" type="url" placeholder="URL do Web App (.../exec)" />
+        <input id="appToken" type="password" placeholder="Seu APP_TOKEN" />
+        <button class="btn green" onclick="salvarConfig()">Salvar e Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Adicionar (+) -->
+  <div id="addModal" class="modal-backdrop" onclick="fecharModalSeFundo(event, 'addModal')">
+    <div class="sheet">
+      <div class="eyebrow"><span>Adição Rápida</span><button class="icon-btn" onclick="fecharModal('addModal')">✕</button></div>
+      <div class="btn-row">
+        <button id="pillAddBem" class="btn sm" onclick="trocarFormAdd('bem')">⚖️ Bem-Estar / Peso</button>
+        <button id="pillAddTreino" class="btn ghost sm" onclick="trocarFormAdd('treino')">🏃 Novo Treino</button>
+      </div>
+
+      <form id="formBemEstar" class="form-grid" onsubmit="salvarBemEstarForm(event)">
+        <input id="beData" type="date" />
+        <input id="bePeso" type="number" step="0.1" placeholder="Peso (kg) — ex: 74.2" />
+        <input id="beFadiga" type="number" min="1" max="10" placeholder="Fadiga Subjetiva (1-10)" />
+        <input id="beDor" type="number" min="1" max="10" placeholder="Dor Muscular (1-10)" />
+        <input id="beNotas" type="text" placeholder="Notas (sono, clima, pernas...)" />
+        <button class="btn green" type="submit">Salvar em Bem_Estar</button>
+      </form>
+
+      <form id="formNovoTreino" class="form-grid" style="display:none;" onsubmit="salvarTreinoManual(event)">
+        <input id="trData" type="date" required />
+        <input id="trNome" type="text" placeholder="Nome (ex: Rodagem Leve Zona E)" required />
+        <input id="trDist" type="number" step="0.1" placeholder="Distância total (km)" required />
+        <input id="trPace" type="text" placeholder="Pace Alvo (ex: 6:25-6:55/km)" required />
+        <input id="trEst" type="text" placeholder="Estrutura (ex: 6 km leve)" required />
+        <textarea id="trSintaxe" placeholder="Sintaxe Intervals.icu (em km decimais)"></textarea>
+        <button class="btn green" type="submit">Adicionar à Plano_Semanal</button>
+      </form>
+    </div>
+  </div>
 
   <script>
-    let acaoAtual = null;
+    const MODULOS_META = {
+      ciclo: {
+        titulo: 'IA · Planejamento de Ciclo & Metas',
+        prompts: [
+          'Revise a progressão de volume das próximas 3 semanas até o Checkpoint 1.',
+          'Como devo ajustar a Semana 2 considerando a prova de 11/01?'
+        ]
+      },
+      musculacao: {
+        titulo: 'IA · Musculação e Meia-Maratona',
+        prompts: [
+          'Minhas pernas estão pesadas hoje, como adapto o Treino B de quinta?',
+          'Sugira progressão de carga nos superiores sem aumentar fadiga sistêmica.'
+        ]
+      },
+      nutricao: {
+        titulo: 'IA · Nutrição Meia Maratona',
+        prompts: [
+          'Monte opções de lanche da tarde e jantar com comida brasileira comum hoje.',
+          'Qual estratégia de carboidrato na sexta à noite para o longão de sábado?'
+        ]
+      },
+      tecnica: {
+        titulo: 'IA · Manutenção Técnica & Scripts',
+        prompts: [
+          'Converta um treino de 6x 800m com 400m leve para sintaxe Intervals.icu em km decimais.',
+          'Como unificar enviarTreinosParaIntervals no mesmo projeto do TreinadorWeb.gs?'
+        ]
+      },
+      pos_corrida: {
+        titulo: 'IA · Análise Pós-Corrida',
+        prompts: [
+          'Analise minha última corrida comparando pace, RPE e minha forma (TSB) atual.',
+          'Meu volume dos últimos 7 dias está coerente com o início do ciclo?'
+        ]
+      },
+      rotina: {
+        titulo: 'IA · Rotina Semanal & Treinos',
+        prompts: [
+          'Dormi mal e estou cansado. Como ajustar o próximo treino sem compensar km?',
+          'Crie os treinos da Semana 2 na Plano_Semanal (Seg, Qua, Sáb) em km decimais.'
+        ]
+      }
+    };
 
-    function esc(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    const SPLITS = {
+      A: {
+        titulo: 'Treino A — Terça (Superiores + Core/Estabilidade)',
+        itens: [
+          'Supino inclinado 45° na máquina — 4x 8–12',
+          'Remada na máquina — 4x 8–12',
+          'Desenvolvimento ombro na máquina — 3x 10–12',
+          'Rosca Scott na máquina — 3x 10–12',
+          'Tríceps corda na polia — 3x 10–12',
+          'Rosca punho com halter — 3x 12–15',
+          'Core + estabilidade unilateral leve'
+        ]
+      },
+      B: {
+        titulo: 'Treino B — Quinta (Superiores + Inferiores Moderado)',
+        itens: [
+          'Remada na máquina / Puxada — 4x 8–12',
+          'Supino inclinado 45° na máquina — 3x 8–12',
+          'Desenvolvimento ombro na máquina — 3x 10–12',
+          'Agachamento unilateral moderado — 3x 8–10 (RPE 7)',
+          'Cadeira flexora — 3x 10–12',
+          'Panturrilha + tibial anterior — 3x 12–15',
+          'Rosca Scott + Tríceps corda — 2x 12'
+        ]
+      }
+    };
+
+    let splitAtual = 'A';
+    let historicoGlobal = [];
+    let acoesPendentes = {};
+    let chartVol = null;
+    let chartPront = null;
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
-
     function getConfig() {
       return {
         url: localStorage.getItem('treinador_url') || '',
         token: localStorage.getItem('treinador_token') || ''
       };
     }
+    function setStatus(txt) {
+      const el = document.getElementById('statusBar');
+      if (el) el.textContent = txt || '';
+    }
 
-    function toggleConfig() {
-      const el = document.getElementById('configCard');
-      const cfg = getConfig();
-      document.getElementById('apiUrl').value = cfg.url;
-      document.getElementById('appToken').value = cfg.token;
-      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    function abrirView(view) {
+      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + view).classList.add('active');
+      document.querySelectorAll('.m-chip').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.toggle('active', el.dataset.nav === view));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function abrirModal(id) {
+      if (id === 'configModal') {
+        const c = getConfig();
+        document.getElementById('apiUrl').value = c.url;
+        document.getElementById('appToken').value = c.token;
+      }
+      if (id === 'addModal') {
+        const hoje = new Date().toISOString().slice(0, 10);
+        document.getElementById('beData').value = hoje;
+        document.getElementById('trData').value = hoje;
+      }
+      document.getElementById(id).classList.add('open');
+    }
+    function fecharModal(id) { document.getElementById(id).classList.remove('open'); }
+    function fecharModalSeFundo(ev, id) { if (ev.target.id === id) fecharModal(id); }
+
+    function trocarFormAdd(tipo) {
+      document.getElementById('formBemEstar').style.display = tipo === 'bem' ? 'grid' : 'none';
+      document.getElementById('formNovoTreino').style.display = tipo === 'treino' ? 'grid' : 'none';
+      document.getElementById('pillAddBem').className = tipo === 'bem' ? 'btn sm' : 'btn ghost sm';
+      document.getElementById('pillAddTreino').className = tipo === 'treino' ? 'btn sm' : 'btn ghost sm';
     }
 
     function salvarConfig() {
-      const url = document.getElementById('apiUrl').value.trim();
-      const token = document.getElementById('appToken').value.trim();
-      localStorage.setItem('treinador_url', url);
-      localStorage.setItem('treinador_token', token);
-      document.getElementById('configCard').style.display = 'none';
+      localStorage.setItem('treinador_url', document.getElementById('apiUrl').value.trim());
+      localStorage.setItem('treinador_token', document.getElementById('appToken').value.trim());
+      fecharModal('configModal');
       carregarEstado();
     }
 
-    function setStatus(txt) {
-      document.getElementById('statusBar').textContent = txt || '';
+    function atualizarCountdown() {
+      const prova = new Date('2027-04-11T06:00:00-03:00');
+      const diff = Math.ceil((prova - new Date()) / 86400000);
+      document.getElementById('countdownBadge').textContent = diff > 0 ? `Faltam ${diff} dias` : 'Dia de prova!';
     }
 
-    function addMsg(role, text) {
-      const box = document.getElementById('chatBox');
-      const div = document.createElement('div');
-      div.className = `msg ${role === 'user' ? 'user' : 'model'}`;
-      div.textContent = text;
-      box.appendChild(div);
-      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    // Monta a caixinha de IA dedicada dentro de cada um dos 6 módulos
+    function inicializarChatsModulos() {
+      document.querySelectorAll('.ai-drawer').forEach(el => {
+        const mod = el.dataset.chatModulo;
+        const meta = MODULOS_META[mod];
+        el.innerHTML = `
+          <div class="eyebrow"><span>✨ ${esc(meta.titulo)}</span><span class="badge cyan">Gemini</span></div>
+          <div class="btn-row">
+            ${meta.prompts.map((p, i) => `<button type="button" class="btn ghost sm" onclick="preencherPrompt('${mod}', ${i})">${esc(p.slice(0, 46))}...</button>`).join('')}
+          </div>
+          <div id="acao-${mod}" class="item" style="display:none; border-color:var(--green); margin-top:10px;"></div>
+          <div id="chat-${mod}" class="chat-box"></div>
+          <form class="composer" onsubmit="enviarMensagemModulo(event, '${mod}')">
+            <textarea id="input-${mod}" placeholder="Converse com o módulo ${esc(meta.titulo.replace('IA · ', ''))}..."></textarea>
+            <button id="btn-${mod}" class="btn green" type="submit">Enviar</button>
+          </form>
+        `;
+      });
     }
 
-    function renderProximoTreino(treinos) {
-      const el = document.getElementById('proximoTreino');
-      if (!treinos || !treinos.length) {
-        el.textContent = 'Nenhum treino encontrado na Plano_Semanal.';
-        return;
-      }
-      const hoje = new Date().toISOString().slice(0, 10);
-      const prox = treinos.find(t => t.data >= hoje && t.status !== 'Excluído') || treinos[treinos.length - 1];
-      el.innerHTML = `
-        <div class="treino-titulo">${esc(prox.data)} — ${esc(prox.nome)}</div>
-        <div>${esc(prox.distancia_km)} km | Pace: ${esc(prox.pace_alvo)} | Status: ${esc(prox.status)}</div>
-        <div>${esc(prox.estrutura)}</div>
-      `;
+    function preencherPrompt(mod, idx) {
+      const inp = document.getElementById('input-' + mod);
+      inp.value = MODULOS_META[mod].prompts[idx];
+      inp.focus();
     }
 
-    function renderAcao(acao) {
-      acaoAtual = acao;
-      const box = document.getElementById('acaoPendente');
-      if (!acao || !acao.tipo) {
-        box.style.display = 'none';
-        return;
-      }
+    function analisarCorridaEspecifica(data, nome, dist, pace, rpe) {
+      const inp = document.getElementById('input-pos_corrida');
+      inp.value = `Analise minha corrida de ${data} (${nome}, ${dist} km, pace médio ${pace}, RPE ${rpe || 'não informado'}). O que ela indica para o ciclo da Meia Sub-2h?`;
+      inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      inp.focus();
+    }
+
+    function renderHistoricosPorModulo() {
+      Object.keys(MODULOS_META).forEach(mod => {
+        const box = document.getElementById('chat-' + mod);
+        if (!box) return;
+        const msgs = historicoGlobal.filter(h => (h.modo || 'rotina') === mod);
+        if (!msgs.length) {
+          box.innerHTML = `<div class="muted" style="font-size:12px;">Nenhuma conversa neste módulo ainda. Use os atalhos acima ou envie uma pergunta.</div>`;
+          return;
+        }
+        box.innerHTML = msgs.map(m => `<div class="msg ${m.role === 'user' ? 'user' : 'model'}">${esc(m.mensagem)}</div>`).join('');
+        box.scrollTop = box.scrollHeight;
+      });
+    }
+
+    function renderAcaoModulo(mod, acao) {
+      acoesPendentes[mod] = acao;
+      const box = document.getElementById('acao-' + mod);
+      if (!box) return;
+      if (!acao || !acao.tipo) { box.style.display = 'none'; return; }
       const t = acao.treino || {};
       box.style.display = 'block';
       box.innerHTML = `
-        <div class="label">Sugestão para a Planilha (${esc(acao.tipo)})</div>
-        <div style="margin:6px 0;"><strong>${esc(t.data)} — ${esc(t.nome)}</strong> (${esc(t.distancia_km)} km)</div>
-        <div style="color:var(--muted);">${esc(t.estrutura)}</div>
-        <div style="color:var(--muted);margin-top:4px;">Pace: ${esc(t.pace_alvo)}</div>
-        <div class="row">
-          <button class="confirm" type="button" onclick="aplicarAcao()">Aplicar na Planilha</button>
-          <button class="secondary" type="button" onclick="renderAcao(null)">Descartar</button>
+        <div class="eyebrow"><span>Sugestão para Plano_Semanal (${esc(acao.tipo)})</span></div>
+        <div class="item-title" style="margin-top:4px;">${esc(t.data)} · ${esc(t.nome)} (${esc(t.distancia_km)} km)</div>
+        <div class="item-sub">${esc(t.estrutura)} · ${esc(t.pace_alvo)}</div>
+        <div class="btn-row">
+          <button class="btn green sm" onclick="aplicarAcaoModulo('${mod}')">Aplicar na Planilha</button>
+          <button class="btn ghost sm" onclick="renderAcaoModulo('${mod}', null)">Descartar</button>
         </div>
       `;
     }
 
-    async function carregarEstado() {
-      const { url, token } = getConfig();
-      if (!url || !token) {
-        document.getElementById('configCard').style.display = 'block';
+    function renderProximoTreino(treinos) {
+      const box = document.getElementById('proximoTreinoBox');
+      const lista = document.getElementById('listaPlano');
+      const ativos = (treinos || []).filter(t => t.status !== 'Excluído');
+      document.getElementById('planoCount').textContent = `${ativos.length} treinos`;
+
+      if (!ativos.length) {
+        box.innerHTML = '<div class="title-lg">Sem treinos ativos</div><div class="muted">Adicione pelo botão + ou no módulo Rotina Semanal.</div>';
+        lista.innerHTML = '<div class="muted">Nenhum treino na Plano_Semanal.</div>';
         return;
       }
-      setStatus('Carregando...');
+      const hoje = new Date().toISOString().slice(0, 10);
+      const prox = ativos.find(t => t.data >= hoje) || ativos[ativos.length - 1];
+      box.innerHTML = `
+        <div class="title-lg">${esc(prox.data)} · ${esc(prox.nome)}</div>
+        <div class="muted"><strong>${esc(prox.distancia_km)} km</strong> · Pace: ${esc(prox.pace_alvo)} · Status: ${esc(prox.status)}</div>
+        <div class="muted" style="margin-top:4px;">${esc(prox.estrutura)}</div>
+      `;
+
+      lista.innerHTML = ativos.slice().reverse().map(t => `
+        <div class="item">
+          <div class="item-top">
+            <span class="item-title">${esc(t.data)} · ${esc(t.nome)}</span>
+            <span class="badge ${t.status === 'Enviado' ? '' : 'amber'}">${esc(t.status || 'Pendente')}</span>
+          </div>
+          <div class="item-sub">${esc(t.distancia_km)} km · ${esc(t.pace_alvo)}</div>
+          <div class="item-sub">${esc(t.estrutura)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderCorridas(corridas) {
+      const lista = document.getElementById('listaCorridas');
+      if (!corridas || !corridas.length) {
+        lista.innerHTML = '<div class="muted">Atualize o TreinadorWeb-v3.js no Apps Script para carregar as corridas.</div>';
+        return;
+      }
+      const agora = new Date();
+      let vol7 = 0, vol30 = 0;
+      const porSemana = {};
+
+      corridas.forEach(c => {
+        const km = Number(c.distancia_km) || 0;
+        const dt = new Date(c.data + 'T12:00:00');
+        const dias = (agora - dt) / 86400000;
+        if (dias <= 7) vol7 += km;
+        if (dias <= 30) vol30 += km;
+        const d = new Date(dt);
+        const day = d.getDay() || 7;
+        d.setDate(d.getDate() - day + 1);
+        const chave = d.toISOString().slice(5, 10);
+        porSemana[chave] = (porSemana[chave] || 0) + km;
+      });
+
+      document.getElementById('kpiVol7').textContent = `${vol7.toFixed(1)} km`;
+      document.getElementById('kpiVol30').textContent = `30d: ${vol30.toFixed(1)} km`;
+
+      lista.innerHTML = corridas.slice(-12).reverse().map(c => `
+        <div class="item" style="cursor:pointer;" onclick="analisarCorridaEspecifica('${esc(c.data)}','${esc(c.treino||'Corrida')}','${(Number(c.distancia_km)||0).toFixed(2)}','${esc(c.pace)}','${esc(c.rpe||'')}')">
+          <div class="item-top">
+            <span class="item-title">${esc(c.data)} · ${esc(c.treino || 'Corrida')}</span>
+            <span class="badge cyan">${(Number(c.distancia_km)||0).toFixed(2)} km</span>
+          </div>
+          <div class="item-sub">Pace: ${esc(c.pace)} · Tempo: ${esc(c.tempo)} · RPE: ${esc(c.rpe || '-')} · Load: ${esc(c.carga || '-')}</div>
+        </div>
+      `).join('');
+
+      const labels = Object.keys(porSemana).slice(-6);
+      const values = labels.map(k => Number(porSemana[k].toFixed(1)));
+      if (chartVol) chartVol.destroy();
+      chartVol = new Chart(document.getElementById('chartVolume'), {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'km', data: values, backgroundColor: '#06b6d4', borderRadius: 6 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#8b98b0' }, grid: { display: false } },
+            y: { ticks: { color: '#8b98b0' }, grid: { color: '#1f2736' } }
+          }
+        }
+      });
+    }
+
+    function renderBemEstar(lista) {
+      if (!lista || !lista.length) return;
+      const ult = lista[lista.length - 1];
+      document.getElementById('kpiTsb').textContent = ult.tsb !== null ? ult.tsb : '--';
+      document.getElementById('kpiCtl').textContent = `CTL ${ult.ctl ?? '--'} · ATL ${ult.atl ?? '--'}`;
+      document.getElementById('kpiSono').textContent = ult.sono || '--';
+      document.getElementById('kpiHrv').textContent = `HRV: ${ult.hrv ?? '--'}`;
+
+      const comPeso = lista.slice().reverse().find(b => b.peso);
+      if (comPeso) {
+        const p = Number(comPeso.peso);
+        document.getElementById('kpiPeso').textContent = `${p.toFixed(1)} kg`;
+        document.getElementById('nutriPesoTitulo').textContent = `Peso atual: ${p.toFixed(1)} kg`;
+        const pct = Math.max(5, Math.min(100, ((75 - p) / 5) * 100));
+        document.getElementById('pesoBar').style.width = `${pct}%`;
+      }
+
+      const rec = lista.slice(-14);
+      if (chartPront) chartPront.destroy();
+      chartPront = new Chart(document.getElementById('chartProntidao'), {
+        type: 'line',
+        data: {
+          labels: rec.map(r => (r.data || '').slice(5)),
+          datasets: [
+            { label: 'Fitness (CTL)', data: rec.map(r => r.ctl), borderColor: '#10b981', tension: 0.3, pointRadius: 2 },
+            { label: 'Fadiga (ATL)', data: rec.map(r => r.atl), borderColor: '#f59e0b', tension: 0.3, pointRadius: 2 },
+            { label: 'Forma (TSB)', data: rec.map(r => r.tsb), borderColor: '#3b82f6', tension: 0.3, pointRadius: 2 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#8b98b0', boxWidth: 10, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#8b98b0', font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#8b98b0' }, grid: { color: '#1f2736' } }
+          }
+        }
+      });
+    }
+
+    function renderDiagnostico(diag) {
+      const box = document.getElementById('diagBox');
+      if (!diag) {
+        box.innerHTML = '<div class="muted">Atualize para TreinadorWeb-v3.js no Apps Script para ver o diagnóstico completo.</div>';
+        return;
+      }
+      box.innerHTML = `
+        <div class="item"><div class="item-top"><span class="item-title">Planilha conectada</span><span class="badge">${esc(diag.planilha)}</span></div><div class="item-sub">Modelo IA: ${esc(diag.modelo_ia)} · Atualizado: ${esc(diag.atualizado_em)}</div></div>
+        <div class="item"><div class="item-top"><span class="item-title">GEMINI_API_KEY</span><span class="badge ${diag.tem_gemini_key ? '' : 'rose'}">${diag.tem_gemini_key ? 'OK' : 'Faltando'}</span></div></div>
+        <div class="item"><div class="item-top"><span class="item-title">Função enviarTreinosParaIntervals</span><span class="badge ${diag.tem_funcao_sync ? '' : 'amber'}">${diag.tem_funcao_sync ? 'Integrada' : 'Gatilho separado (15 min)'}</span></div></div>
+      `;
+    }
+
+    // Musculação
+    function selecionarSplit(s) {
+      splitAtual = s;
+      document.getElementById('btnTreinoA').className = s === 'A' ? 'btn sm' : 'btn ghost sm';
+      document.getElementById('btnTreinoB').className = s === 'B' ? 'btn sm' : 'btn ghost sm';
+      renderChecklist();
+    }
+    function renderChecklist() {
+      const cfg = SPLITS[splitAtual];
+      document.getElementById('splitTitulo').textContent = cfg.titulo;
+      const saved = JSON.parse(localStorage.getItem('checks_' + splitAtual) || '{}');
+      document.getElementById('listaExercicios').innerHTML = cfg.itens.map((txt, idx) => `
+        <label class="check-item ${saved[idx] ? 'done' : ''}">
+          <input type="checkbox" ${saved[idx] ? 'checked' : ''} onchange="toggleCheck(${idx}, this.checked)" />
+          <span>${esc(txt)}</span>
+        </label>
+      `).join('');
+    }
+    function toggleCheck(idx, checked) {
+      const saved = JSON.parse(localStorage.getItem('checks_' + splitAtual) || '{}');
+      saved[idx] = checked;
+      localStorage.setItem('checks_' + splitAtual, JSON.stringify(saved));
+      renderChecklist();
+    }
+    function resetarChecklist() { localStorage.removeItem('checks_' + splitAtual); renderChecklist(); }
+
+    // API
+    async function carregarEstado() {
+      const { url, token } = getConfig();
+      if (!url || !token) { abrirModal('configModal'); return; }
+      setStatus('Sincronizando com Log_corrida...');
       try {
         const res = await fetch(`${url}?acao=estado&token=${encodeURIComponent(token)}`);
         const data = await res.json();
         if (!data.ok) throw new Error(data.erro || 'Falha ao carregar');
         renderProximoTreino(data.treinos);
-        const chatBox = document.getElementById('chatBox');
-        chatBox.innerHTML = '';
-        (data.historico || []).forEach(h => addMsg(h.role, h.mensagem));
-        setStatus('Sincronizado com Log_corrida.');
+        renderCorridas(data.corridas);
+        renderBemEstar(data.bem_estar);
+        renderDiagnostico(data.diagnostico);
+        historicoGlobal = data.historico || [];
+        renderHistoricosPorModulo();
+        setStatus('Conectado à Log_corrida.');
       } catch (e) {
         setStatus('Erro: ' + e.message);
       }
     }
 
-    async function enviarMensagem(ev) {
+    async function enviarMensagemModulo(ev, mod) {
       ev.preventDefault();
-      const input = document.getElementById('msgInput');
-      const msg = input.value.trim();
+      const inp = document.getElementById('input-' + mod);
+      const msg = inp.value.trim();
       if (!msg) return;
-
       const { url, token } = getConfig();
-      if (!url || !token) return toggleConfig();
+      if (!url || !token) return abrirModal('configModal');
 
-      addMsg('user', msg);
-      input.value = '';
-      const btn = document.getElementById('btnEnviar');
+      historicoGlobal.push({ role: 'user', mensagem: msg, modo: mod });
+      renderHistoricosPorModulo();
+      inp.value = '';
+      const btn = document.getElementById('btn-' + mod);
       btn.disabled = true;
-      setStatus('Gemini pensando...');
 
       try {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ acao: 'chat', token, mensagem: msg })
+          body: JSON.stringify({ acao: 'chat', token, modo: mod, mensagem: msg })
         });
         const data = await res.json();
-        if (!data.ok) throw new Error(data.erro || 'Erro no chat');
-        addMsg('model', data.resposta);
-        renderAcao(data.acao_sugerida);
-        setStatus('Pronto.');
+        if (!data.ok) throw new Error(data.erro || 'Erro na IA');
+        historicoGlobal.push({ role: 'model', mensagem: data.resposta, modo: mod });
+        renderHistoricosPorModulo();
+        renderAcaoModulo(mod, data.acao_sugerida);
       } catch (e) {
-        addMsg('model', 'Erro: ' + e.message);
-        setStatus('Falha no envio.');
+        historicoGlobal.push({ role: 'model', mensagem: 'Erro: ' + e.message, modo: mod });
+        renderHistoricosPorModulo();
       } finally {
         btn.disabled = false;
       }
     }
 
-    async function aplicarAcao() {
-      if (!acaoAtual) return;
+    async function aplicarAcaoModulo(mod) {
+      const acao = acoesPendentes[mod];
+      if (!acao) return;
       const { url, token } = getConfig();
-      setStatus('Aplicando na planilha...');
+      setStatus('Aplicando na Plano_Semanal...');
       try {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ acao: 'aplicar_treino', token, acao_sugerida: acaoAtual })
+          body: JSON.stringify({ acao: 'aplicar_treino', token, acao_sugerida: acao })
         });
         const data = await res.json();
-        if (!data.ok) throw new Error(data.erro || 'Falha ao aplicar');
-        renderAcao(null);
+        if (!data.ok) throw new Error(data.erro || 'Erro ao aplicar');
+        renderAcaoModulo(mod, null);
         renderProximoTreino(data.treinos);
-        setStatus(data.resultado || 'Atualizado.');
+        setStatus(data.resultado || 'Planilha atualizada.');
       } catch (e) {
         setStatus('Erro: ' + e.message);
       }
@@ -326,7 +1035,7 @@
 
     async function sincronizar() {
       const { url, token } = getConfig();
-      if (!url || !token) return toggleConfig();
+      if (!url || !token) return abrirModal('configModal');
       setStatus('Sincronizando com Intervals.icu...');
       try {
         const res = await fetch(url, {
@@ -337,12 +1046,76 @@
         const data = await res.json();
         if (!data.ok) throw new Error(data.erro || 'Falha no sync');
         renderProximoTreino(data.treinos);
+        if (data.diagnostico) renderDiagnostico(data.diagnostico);
         setStatus(data.mensagem || 'Sincronizado.');
       } catch (e) {
         setStatus('Erro: ' + e.message);
       }
     }
 
+    async function salvarBemEstarForm(ev) {
+      ev.preventDefault();
+      const { url, token } = getConfig();
+      if (!url || !token) return abrirModal('configModal');
+      const dados = {
+        data: document.getElementById('beData').value,
+        peso: document.getElementById('bePeso').value,
+        fadiga_subj: document.getElementById('beFadiga').value,
+        dor: document.getElementById('beDor').value,
+        notas: document.getElementById('beNotas').value
+      };
+      fecharModal('addModal');
+      setStatus('Salvando em Bem_Estar...');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ acao: 'registrar_bem_estar', token, dados })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.erro || 'Falha ao salvar');
+        renderBemEstar(data.bem_estar);
+        setStatus(data.resultado || 'Salvo.');
+      } catch (e) {
+        setStatus('Erro: ' + e.message);
+      }
+    }
+
+    async function salvarTreinoManual(ev) {
+      ev.preventDefault();
+      const { url, token } = getConfig();
+      if (!url || !token) return abrirModal('configModal');
+      const acao_sugerida = {
+        tipo: 'adicionar',
+        treino: {
+          data: document.getElementById('trData').value,
+          nome: document.getElementById('trNome').value,
+          distancia_km: document.getElementById('trDist').value,
+          pace_alvo: document.getElementById('trPace').value,
+          estrutura: document.getElementById('trEst').value,
+          sintaxe_intervals: document.getElementById('trSintaxe').value
+        }
+      };
+      fecharModal('addModal');
+      setStatus('Adicionando treino...');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ acao: 'aplicar_treino', token, acao_sugerida })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.erro || 'Falha ao adicionar');
+        renderProximoTreino(data.treinos);
+        setStatus(data.resultado || 'Treino adicionado.');
+      } catch (e) {
+        setStatus('Erro: ' + e.message);
+      }
+    }
+
+    atualizarCountdown();
+    inicializarChatsModulos();
+    renderChecklist();
     carregarEstado();
   </script>
 </body>
