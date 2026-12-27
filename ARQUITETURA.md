@@ -1,5 +1,17 @@
 # Arquitetura — Projeto Treinador de Corrida (Sub-2h)
 
+> **Atualização 26/12/2026 — backend migrado para a Cloudflare.**
+> O backend em produção agora é o Worker `treinador-api`
+> (https://treinador-api.miguelalves0601.workers.dev, código em
+> `backend/worker.js`) com banco D1 `treinador` (schema em
+> `backend/schema.sql`) e sincronização com o Intervals.icu a cada
+> 15 minutos via cron do Worker. Os dados da planilha `Log_corrida`
+> foram migrados integralmente (plano, corridas, bem-estar, perfil e
+> histórico de chat, incluindo colunas extras). Segredos (APP_TOKEN,
+> GEMINI_API_KEY, INTERVALS_API_KEY, INTERVALS_ATHLETE_ID) ficam nos
+> secrets do Worker. O Apps Script + planilha abaixo ficam como
+> histórico/backup e não são mais a fonte dos dados.
+
 > Atualizado em **26/12/2026**: redesign do site publicado e backend v4.
 > Este documento explica como o sistema funciona, onde cada parte fica e
 > como fazer manutenção — inclusive pelo celular, sem computador.
