@@ -72,7 +72,17 @@ const DDL = [
      obs TEXT NOT NULL DEFAULT '',
      tipo TEXT NOT NULL DEFAULT '',
      carga REAL,
-     parciais TEXT NOT NULL DEFAULT ''
+     parciais TEXT NOT NULL DEFAULT '',
+     gap TEXT NOT NULL DEFAULT '',
+     elevacao TEXT NOT NULL DEFAULT '',
+     cadencia TEXT NOT NULL DEFAULT '',
+     passada TEXT NOT NULL DEFAULT '',
+     intensidade TEXT NOT NULL DEFAULT '',
+     ctl_atl TEXT NOT NULL DEFAULT '',
+     sensacao TEXT NOT NULL DEFAULT '',
+     tenis TEXT NOT NULL DEFAULT '',
+     intervalos TEXT NOT NULL DEFAULT '',
+     notas_intervals TEXT NOT NULL DEFAULT ''
    )`,
   `CREATE TABLE IF NOT EXISTS bem_estar (
      data TEXT PRIMARY KEY,
@@ -86,7 +96,12 @@ const DDL = [
      fadiga_subj TEXT NOT NULL DEFAULT '',
      dor TEXT NOT NULL DEFAULT '',
      prontidao TEXT NOT NULL DEFAULT '',
-     notas TEXT NOT NULL DEFAULT ''
+     notas TEXT NOT NULL DEFAULT '',
+     ramp_rate TEXT NOT NULL DEFAULT '',
+     fc_repouso TEXT NOT NULL DEFAULT '',
+     passos TEXT NOT NULL DEFAULT '',
+     estresse TEXT NOT NULL DEFAULT '',
+     humor TEXT NOT NULL DEFAULT ''
    )`,
   `CREATE TABLE IF NOT EXISTS chat_historico (
      id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -119,6 +134,22 @@ function garantirSchema(env) {
   if (!promessa) {
     promessa = (async () => {
       for (const sql of DDL) await env.DB.prepare(sql).run();
+      // Colunas extras em bancos criados antes delas existirem.
+      const extras = [
+        ['corridas', 'gap'], ['corridas', 'elevacao'], ['corridas', 'cadencia'],
+        ['corridas', 'passada'], ['corridas', 'intensidade'], ['corridas', 'ctl_atl'],
+        ['corridas', 'sensacao'], ['corridas', 'tenis'], ['corridas', 'intervalos'],
+        ['corridas', 'notas_intervals'], ['bem_estar', 'ramp_rate'],
+        ['bem_estar', 'fc_repouso'], ['bem_estar', 'passos'],
+        ['bem_estar', 'estresse'], ['bem_estar', 'humor']
+      ];
+      for (const [tabela, coluna] of extras) {
+        try {
+          await env.DB.prepare(
+            `ALTER TABLE ${tabela} ADD COLUMN ${coluna} TEXT NOT NULL DEFAULT ''`
+          ).run();
+        } catch (_) { /* coluna já existe */ }
+      }
     })();
     schemaPronto.set(env.DB, promessa);
   }
@@ -734,6 +765,130 @@ async function sincronizarIntervals(env) {
     (falhas ? ', ' + falhas + ' com erro (ver logs, tentará de novo)' : '') + '.';
 }
 
+// ==================== IMPORTAÇÃO DO INTERVALS.ICU ====================
+
+function fmtTempo(segundos) {
+  if (!segundos && segundos !== 0) return '';
+  const s = Math.round(segundos);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  return [h, m, r].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+function fmtPace(velocidadeMs) {
+  if (!velocidadeMs || velocidadeMs <= 0) return '';
+  const segPorKm = 1000 / velocidadeMs;
+  const m = Math.floor(segPorKm / 60);
+  const s = Math.round(segPorKm % 60);
+  return m + ':' + String(s).padStart(2, '0') + '/km';
+}
+
+function fmtSono(segundos) {
+  if (!segundos) return '';
+  const h = Math.floor(segundos / 3600);
+  const m = Math.round((segundos % 3600) / 60);
+  return h + 'h' + String(m).padStart(2, '0');
+}
+
+function numTxt(valor, casas = 1) {
+  if (valor === null || valor === undefined) return '';
+  return Number(valor).toFixed(casas).replace('.', ',');
+}
+
+function dataDiasAtras(dias) {
+  const d = new Date(Date.now() - dias * 86400000);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Puxa bem-estar e corridas do Intervals.icu (últimos 45 dias).
+ * Bem-estar: upsert por data, sem apagar campos manuais (peso, fadiga,
+ * dor, prontidão, notas). Corridas: só insere as que ainda não existem
+ * (dedupe por id_origem), preservando RPE/observações já registradas.
+ */
+async function importarIntervals(env) {
+  if (!intervalsConfigurado(env)) return 'Importação aguardando configuração do Intervals.icu.';
+  const atleta = encodeURIComponent(String(env.INTERVALS_ATHLETE_ID));
+  const oldest = dataDiasAtras(45);
+  const newest = hojeFortaleza();
+  let diasBem = 0;
+  let corridasNovas = 0;
+
+  const wellness = await intervalsFetch(env, 'GET',
+    `/api/v1/athlete/${atleta}/wellness?oldest=${oldest}&newest=${newest}`);
+  for (const d of wellness || []) {
+    if (!d || !dataValidaISO(String(d.id || ''))) continue;
+    const ctl = d.ctl ?? null;
+    const atl = d.atl ?? null;
+    await env.DB.prepare(
+      `INSERT INTO bem_estar (data, ctl, atl, tsb, sono, score_sono, hrv,
+          ramp_rate, fc_repouso, passos, estresse, humor)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(data) DO UPDATE SET
+         ctl = excluded.ctl, atl = excluded.atl, tsb = excluded.tsb,
+         sono = CASE WHEN excluded.sono <> '' THEN excluded.sono ELSE bem_estar.sono END,
+         score_sono = COALESCE(excluded.score_sono, bem_estar.score_sono),
+         hrv = COALESCE(excluded.hrv, bem_estar.hrv),
+         ramp_rate = CASE WHEN excluded.ramp_rate <> '' THEN excluded.ramp_rate ELSE bem_estar.ramp_rate END,
+         fc_repouso = CASE WHEN excluded.fc_repouso <> '' THEN excluded.fc_repouso ELSE bem_estar.fc_repouso END,
+         passos = CASE WHEN excluded.passos <> '' THEN excluded.passos ELSE bem_estar.passos END,
+         estresse = CASE WHEN excluded.estresse <> '' THEN excluded.estresse ELSE bem_estar.estresse END,
+         humor = CASE WHEN excluded.humor <> '' THEN excluded.humor ELSE bem_estar.humor END`
+    ).bind(
+      d.id, ctl, atl,
+      (ctl !== null && atl !== null) ? Math.round((ctl - atl) * 10) / 10 : null,
+      fmtSono(d.sleepSecs), d.sleepScore ?? null, d.hrv ?? null,
+      numTxt(d.rampRate), d.restingHR ? String(d.restingHR) : '',
+      d.steps ? String(d.steps) : '',
+      d.stress ? String(d.stress) : '', d.mood ? String(d.mood) : ''
+    ).run();
+    diasBem++;
+  }
+
+  const atividades = await intervalsFetch(env, 'GET',
+    `/api/v1/athlete/${atleta}/activities?oldest=${oldest}&newest=${newest}`);
+  for (const a of atividades || []) {
+    if (!a || !['Run', 'VirtualRun'].includes(a.type)) continue;
+    const idOrigem = String(a.id || '');
+    if (!idOrigem) continue;
+    const existe = await env.DB.prepare(
+      'SELECT id FROM corridas WHERE id_origem = ? LIMIT 1'
+    ).bind(idOrigem).first();
+    if (existe) continue;
+    await env.DB.prepare(
+      `INSERT INTO corridas (id_origem, data, treino, distancia_km, tempo,
+          pace, tipo, carga, gap, elevacao, cadencia, passada)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      idOrigem,
+      String(a.start_date_local || '').slice(0, 10),
+      a.name || 'Corrida',
+      a.distance ? Math.round(a.distance / 10) / 100 : null,
+      fmtTempo(a.moving_time),
+      fmtPace(a.average_speed),
+      a.type,
+      a.icu_training_load ?? null,
+      fmtPace(a.gap),
+      a.total_elevation_gain ? String(Math.round(a.total_elevation_gain)) : '',
+      a.average_cadence ? String(Math.round(a.average_cadence * 2)) : '',
+      a.average_stride ? numTxt(a.average_stride, 2) : ''
+    ).run();
+    corridasNovas++;
+  }
+
+  return 'Importação do Intervals.icu: ' + diasBem + ' dia(s) de bem-estar, ' +
+    corridasNovas + ' corrida(s) nova(s).';
+}
+
+async function dispararImportacaoIntervals(env) {
+  try {
+    return await importarIntervals(env);
+  } catch (e) {
+    return 'Aviso na importação do Intervals.icu: ' + e.message;
+  }
+}
+
 async function dispararSyncIntervals(env) {
   try {
     return await sincronizarIntervals(env);
@@ -796,7 +951,8 @@ async function tratarPost(env, body) {
   }
 
   if (acao === 'sincronizar') {
-    const mensagem = await sincronizarIntervals(env);
+    const importacaoMsg = await dispararImportacaoIntervals(env);
+    const mensagem = importacaoMsg + ' ' + await sincronizarIntervals(env);
     await registrarLog(env, 'sincronizar', mensagem);
     return responderJson({
       ok: true,
@@ -851,8 +1007,9 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {
       await garantirSchema(env);
+      const importacaoMsg = await dispararImportacaoIntervals(env);
       const mensagem = await dispararSyncIntervals(env);
-      await registrarLog(env, 'cron_sync', mensagem);
+      await registrarLog(env, 'cron_sync', importacaoMsg + ' ' + mensagem);
     })());
   }
 };
