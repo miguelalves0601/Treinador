@@ -1009,8 +1009,17 @@ Desaquecimento
       if (!url || !token) { abrirModal('configModal'); return; }
       setStatus('Sincronizando com Log_corrida...');
       try {
-        const res = await fetch(`${url}?acao=estado&token=${encodeURIComponent(token)}`);
-        const data = await res.json();
+        let res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ acao: 'estado', token })
+        });
+        let data = await res.json();
+        if (!data.ok && /desconhecida/i.test(data.erro || '')) {
+          // Backend antigo (pré-v4): volta ao GET até a nova versão ser implantada.
+          res = await fetch(`${url}?acao=estado&token=${encodeURIComponent(token)}`);
+          data = await res.json();
+        }
         if (!data.ok) throw new Error(data.erro || 'Falha ao carregar');
         renderProximoTreino(data.treinos);
         renderCorridas(data.corridas);
